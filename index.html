@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Censor Agent</title>
+<style>
+:root{color-scheme:dark;--bg:#141414;--s:#1f1f1f;--h:#2a2a2a;--l:#2b2b2b;--t:#f2f2f2;--m:#8b8b8b}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--t);font:14px/1.6 Inter,system-ui,sans-serif;height:100vh;display:flex}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}:focus-visible{outline:2px solid #5b7cff;outline-offset:2px}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.logo{fill:currentColor;stroke:none}
+nav{width:54px;flex:none;border-right:1px solid var(--l);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;overflow:hidden}
+nav.wide{width:200px;align-items:stretch;padding:10px}
+nav button{min-width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;flex:none}
+nav button:hover{background:var(--h)}nav span{display:none}nav.wide span{display:inline}nav.wide button{justify-content:flex-start;padding:0 8px}
+nav .end{margin-top:auto}
+main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+#priv{position:absolute;right:20px;top:14px;display:flex;gap:8px;color:var(--m);z-index:2;padding:4px 10px;border-radius:20px}
+#priv.on{background:#fff;color:#000}
+#chat{overflow-y:auto;padding:60px 16px 20px}#chat>div{max-width:790px;margin:0 auto 22px}
+#hero{display:flex;justify-content:center;align-items:center;gap:12px;font-size:42px;font-weight:600;letter-spacing:-1px;margin-bottom:34px}
+#hero small{font:300 42px Inter,system-ui}#hero svg{width:42px;height:46px}
+body.home main{justify-content:center}body.home #chat,body:not(.home) #hero,body:not(.home) #stats{display:none}body:not(.home) #chat{flex:1}
+#bar{width:min(816px,100% - 24px);margin:0 auto 14px;background:var(--s);border:1px solid var(--l);border-radius:30px;display:flex;align-items:flex-end;gap:8px;padding:9px 9px 9px 18px}
+#q{flex:1;resize:none;outline:0;max-height:180px;padding:9px 4px;min-width:0}
+#bar button{height:42px}#bar{position:relative}#pick{display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:21px;font-weight:600;white-space:nowrap}#pick:hover{background:var(--h)}
+#pop{position:absolute;right:8px;bottom:68px;width:min(330px,100%);max-height:52vh;overflow:auto;background:#1b1b1b;border:1px solid #383838;border-radius:18px;padding:6px;box-shadow:0 18px 50px #000a;z-index:6;text-align:left}#pop[hidden]{display:none}body.home #pop{top:68px;bottom:auto}
+#bar #pop button{height:auto;width:100%;display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;text-align:left}#pop button:hover,#pop [aria-checked=true]{background:var(--h)}#pop span{flex:1;line-height:1.35}#pop small{display:block;color:var(--m)}#pop .tick{visibility:hidden}#pop [aria-checked=true] .tick{visibility:visible}
+#pop hr{border:0;border-top:1px solid var(--l);margin:6px}
+.meta button,#priv{display:inline-flex;align-items:center;gap:5px}.meta svg{width:14px;height:14px}
+#send{width:42px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;flex:none}
+#note{text-align:center;color:var(--m);min-height:22px;font-size:12px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);width:min(816px,100% - 24px);margin:18px auto}
+#stats section{padding:0 24px;border-left:1px solid var(--l)}#stats section:first-child{border:0}
+h4{font-weight:400;color:var(--m);margin-bottom:8px}.row{display:flex;justify-content:space-between;color:var(--m)}.row b{color:var(--t)}
+#heat{display:grid;grid-template-columns:repeat(12,12px);gap:6px}#heat i{height:12px;border-radius:3px;background:#2c2c2c}
+.user{background:var(--s);padding:10px 16px;border-radius:18px;width:fit-content;max-width:100%;margin-right:0!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai p,.ai h3,.ai ul{margin:0 0 10px}.ai ul{padding-left:20px}code{background:var(--h);padding:1px 5px;border-radius:5px}
+pre{background:#0d0d0d;border:1px solid var(--l);border-radius:12px;overflow:auto;margin:10px 0}pre code{display:block;background:none;padding:12px}
+pre div{display:flex;justify-content:space-between;padding:6px 12px;background:var(--s);color:var(--m)}
+.k{color:#8aa2ff}.s{color:#98d19a}.c{color:#777}.n{color:#e0b070}
+.meta{color:var(--m);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}.meta button:hover{color:#fff}
+dialog{background:var(--s);color:var(--t);border:1px solid var(--l);border-radius:16px;width:min(560px,94vw);padding:20px;margin:auto}
+dialog::backdrop{background:#000a}dialog input:not([type=checkbox]),dialog textarea{width:100%;border:1px solid #444;border-radius:8px;padding:8px;margin:4px 0 10px}
+.btn{background:var(--h);border-radius:20px;padding:6px 14px;margin:0 6px 6px 0}.item{display:flex;gap:8px;border-bottom:1px solid var(--l);padding:6px 0}.item button:first-child{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:640px){#stats{display:none}#hero,#hero small{font-size:30px}nav.wide{position:absolute;z-index:5;height:100%;background:var(--bg)}}
+*{scrollbar-width:thin;scrollbar-color:#444 transparent}
+nav,nav.wide{width:56px;padding:8px;gap:4px;align-items:stretch;overflow-y:auto;overflow-x:hidden}nav.wide{width:232px}
+nav button,nav.wide button{width:100%;min-width:0;height:40px;min-height:40px;padding:0 10px;justify-content:flex-start;gap:12px;border-radius:10px;white-space:nowrap}
+nav svg{width:20px;height:20px;flex:none}nav button:first-child{margin-bottom:8px}nav button.end{margin-top:auto}nav.wide [data-a=wide] svg{transform:scaleX(-1)}
+#pop{width:min(320px,100%);max-height:none}
+#models{padding:4px 10px 6px}#models small{color:var(--m);display:block;margin-bottom:6px}#models div{display:flex;gap:6px}
+#bar #pop #models button{flex:1;height:32px;justify-content:center;padding:0;border:1px solid var(--l);border-radius:9px}#bar #pop #models [aria-checked=true]{border-color:#777}
+@media(max-width:640px){nav.wide{position:absolute;left:0;top:0}body:has(nav.wide) main{margin-left:56px}}
+.ask fieldset{border:1px solid var(--l);border-radius:14px;padding:12px;margin:0 0 10px;min-width:0}.ask p{margin-bottom:8px;font-weight:600}
+.ask button{border:1px solid #444;border-radius:20px;padding:6px 13px;margin:0 6px 6px 0}.ask [aria-pressed=true],.ask .go{background:#fff;color:#000}
+.ask input{width:100%;border:1px solid var(--l);border-radius:10px;padding:8px 10px}
+body>svg{position:absolute;width:0;height:0;overflow:hidden}
+#clip{display:grid;place-items:center;flex:none;width:28px}
+</style></head><body class="home">
+<svg hidden><symbol id="c" viewBox="280 246 470 532"><path d="M543 767C400 750 290 643 290 512C290 370 403 256 545 256C615 256 678 284 726 329Q742 351 724 374L508 565C478 590 464 625 464 660C464 710 495 752 543 767ZM584 523L725 649Q742 668 727 689C690 735 645 759 590 759C528 759 479 715 479 661C479 630 492 606 515 588Z"/></symbol></svg>
+<nav></nav>
+<main>
+<button id="priv" data-a="priv" aria-pressed="false"></button>
+<div id="chat"></div>
+<div id="hero"><svg class="logo"><use href="#c"/></svg>Censor <small>Agent</small></div>
+<div id="bar"><button id="clip" data-a="attach" aria-label="Attach text file"></button><textarea id="q" rows="1" placeholder="What do you want to know?"></textarea>
+<button id="pick" data-a="pick" aria-haspopup="menu" aria-expanded="false"></button><div id="pop" role="menu" hidden></div>
+<button id="send" data-a="send" aria-label="Send"></button></div>
+<div id="note" aria-live="polite"></div>
+<div id="stats"></div>
+</main>
+<input type="file" id="file" hidden multiple>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s),API='https://openrouter.ai/api/v1',BASE='deepseek/deepseek-v4.1-flash';
+const load=(k,d)=>{try{return JSON.parse(localStorage['cz_'+k])??d}catch{return d}};
+const save=(k,v)=>{try{localStorage['cz_'+k]=JSON.stringify(v)}catch{note('Browser storage is full or blocked.')}};
+let cfg=load('cfg',{model:BASE+'-1214',key:'',pins:''}),chats=load('chats',[]),bank=load('bank',[]),use=load('use',{days:{},me:0,tok:0,cost:0});
+let cur=null,priv=false,ctl=null,files=[],last=null;
+const note=t=>$('#note').textContent=t;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=(n=0)=>new Date(Date.now()-n*864e5).toLocaleDateString('en-CA');
+
+const P={search:'M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.5 15.5L20 20',new:'M11 5H7a3 3 0 00-3 3v9a3 3 0 003 3h9a3 3 0 003-3v-4M17.5 4a1.8 1.8 0 012.5 2.5L12 14.5 9 15l.5-3z',bank:'M7 4h10a1 1 0 011 1v15l-6-3.5L6 20V5a1 1 0 011-1zM12 7.5v5M9.5 10h5',pins:'M9 4h6M10 4v5.5L7 14h10l-3-4.5V4M12 14v6',history:'M4.5 9A8 8 0 114 12M4 5v4h4M12 8v4.5l3 1.5',settings:'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',wide:'M7 7l5 5-5 5M13 7l5 5-5 5',clip:'M19 11.5l-7 7a4.5 4.5 0 01-6.4-6.4l8-8a3 3 0 014.3 4.3l-8 8a1.5 1.5 0 01-2.2-2.2l7-7',send:'M12 19V5M6 11l6-6 6 6',stop:'M8 7h8a1 1 0 011 1v8a1 1 0 01-1 1H8a1 1 0 01-1-1V8a1 1 0 011-1z',priv:'M5 20v-9a7 7 0 0114 0v9l-2.3-1.6-2.3 1.6-2.4-1.6L9.600 20l-2.3-1.6zM9.5 11h.01M14.500 11h.01',down:'M7 10l5 5 5-5',auto:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16v4M16 18h4',fast:'M13 3L5 14h6l-1 7 8-11h-6z',deep:'M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4',max:'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',tick:'M5 12.5l4.500 4.5L19 7.5',copy:'M9 9h10v11H9zM15 9V4H5v11h4',retry:'M19.500 9A8 8 0 1020 12M20 5v4h-4'};
+const ic=(k,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const NAMES={search:'Search chats',new:'New chat',bank:'Example bank',pins:'Pinned context',history:'History',settings:'Settings',wide:'Collapse'};
+$('nav').innerHTML='<button data-a="new" aria-label="Censor"><svg class="logo"><use href="#c"/></svg><span><b>Censor</b></span></button>'+Object.keys(NAMES).map(k=>`<button data-a="${k}" title="${NAMES[k]}" aria-label="${NAMES[k]}" class="${k=='settings'?'end':''}">${ic(k)}<span>${NAMES[k]}</span></button>`).join('');
+$('nav [data-a=wide]').title='Expand';$('#clip').innerHTML=ic('clip');$('#send').innerHTML=ic('send');$('#priv').innerHTML=ic('priv')+'Private';
+const MODES={auto:['Auto','Chooses Fast or Deep for each request'],fast:['Fast','One pass, quickest reply'],deep:['Deep Think','Draft, critique, polish'],max:['Perfectionist','Asks what you want, then builds and checks']};
+const MODELS=[BASE+'-1214',BASE+'-1017',BASE];
+if(!cfg.v2||!MODES[cfg.mode]){cfg.mode='max';cfg.v2=1;save('cfg',cfg)}
+function picker(){
+$('#pick').innerHTML=ic(cfg.mode)+MODES[cfg.mode][0]+ic('down');
+const item=(a,i,on,icon,t,d)=>`<button role="menuitemradio" aria-checked="${on}" data-a="${a}" data-i="${i}">${ic(icon)}<span>${t}<small>${d}</small></span>${ic('tick','tick')}</button>`;
+$('#pop').innerHTML=Object.entries(MODES).map(([k,v],i)=>item('setmode',i,k==cfg.mode,k,v[0],v[1])).join('')+'<hr><div id="models"><small>Censor 26.28 version</small><div>'+MODELS.map((m,i)=>`<button role="menuitemradio" aria-checked="${m==cfg.model}" data-a="setmodel" data-i="${i}" title="${esc(m)}">${['1214','1017','Latest'][i]}</button>`).join('')+'</div></div>'}
+const pop=open=>{const m=$('#pop');m.hidden=!open;
+if(open){const r=$('#bar').getBoundingClientRect(),below=innerHeight-r.bottom,down=below>r.top;m.style.top=down?'calc(100% + 8px)':'auto';m.style.bottom=down?'auto':'calc(100% + 8px)';m.style.maxHeight=Math.max(180,(down?below:r.top)-20)+'px'}$('#pick').setAttribute('aria-expanded',open)};
+function jsErrors(t){const bad=[],AF=Object.getPrototypeOf(async()=>{}).constructor;let n=0;
+for(const [,lang,body] of t.matchAll(/```(\w*)\n([\s\S]*?)```/g)){
+const src=/^(js|javascript)$/i.test(lang)?[body]:/^html$/i.test(lang)?[...body.matchAll(/<script(?![^>]*(src=|module|json))[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[2]):[];
+for(const s of src){if(/^\s*(import|export)\s/m.test(s))continue;n++;try{new AF(s)}catch(e){if(e.name=='SyntaxError')bad.push(e.message)}}}
+return{bad,n}}
+
+function stats(){
+const d=[...Array(30)].map((_,i)=>use.days[day(29-i)]||0),max=Math.max(1,...d),row=(a,b)=>`<div class="row">${a}<b>${b}</b></div>`;
+$('#stats').innerHTML=`<section><h4>Usage, past 30 days</h4><div id="heat">${d.map((v,i)=>`<i title="${day(29-i)}: ${v} tokens" style="${v?`background:rgba(255,255,255,${.25+.75*v/max})`:''}"></i>`).join('')}</div></section>
+<section><h4>All time</h4>${row('Messages',use.me)}${row('Tokens',use.tok.toLocaleString())}${row('Cost (USD credits)','$'+use.cost.toFixed(4))}</section>
+<section><h4>Last response</h4>${last?row('Latency',last.sec+'s')+row('Tokens',last.tok)+row('Cost','$'+last.cost.toFixed(5)):'<div class="row">Send a message to see it.</div>'}</section>`}
+
+/* auth: OAuth PKCE */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+if(location.protocol=='file:')return note('Sign-in needs http://localhost or https. For file://, paste a key in Settings.');
+const v=b64(crypto.getRandomValues(new Uint8Array(32)));sessionStorage.cz_v=v;
+const ch=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+location.href='https://openrouter.ai/auth?'+new URLSearchParams({callback_url:location.origin+location.pathname,code_challenge:ch,code_challenge_method:'S256'})}
+async function redirect(){
+const u=new URL(location),code=u.searchParams.get('code'),err=u.searchParams.get('error');if(!code&&!err)return;
+u.searchParams.delete('code');u.searchParams.delete('error');history.replaceState(null,'',u);
+if(err)return note('Sign-in was cancelled: '+err);
+const v=sessionStorage.cz_v;if(!v)return note('Sign-in expired. Try again from Settings.');
+try{const r=await fetch(API+'/auth/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,code_verifier:v,code_challenge_method:'S256'})}),j=await r.json();
+if(!j.key)throw Error(j.error?.message||r.status);cfg.key=j.key;save('cfg',cfg);sessionStorage.removeItem('cz_v');note('Signed in.')}catch(e){note('Sign-in failed: '+e.message)}}
+
+/* one streaming call used by every step */
+async function call(messages,onDelta,model=cfg.model){
+const r=await fetch(API+'/chat/completions',{method:'POST',signal:ctl.signal,headers:{Authorization:'Bearer '+cfg.key,'Content-Type':'application/json','X-Title':'Censor Agent'},body:JSON.stringify({model,messages,stream:true,usage:{include:true}})});
+if(!r.ok){const m=(await r.json().catch(()=>({}))).error?.message||'HTTP '+r.status;
+if(/model|endpoint/i.test(m)&&model!=BASE){note(model+' is unavailable, using '+BASE);return call(messages,onDelta,BASE)}throw Error(m)}
+const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='',u=null;
+try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
+for(const l of lines){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;const j=JSON.parse(l.slice(6));if(j.error)throw Error(j.error.message);
+if(j.usage)u=j.usage;const d=j.choices?.[0]?.delta?.content;if(d){out+=d;onDelta?.(out)}}}}
+finally{const inT=u?.prompt_tokens??Math.ceil(JSON.stringify(messages).length/4),outT=u?.completion_tokens??Math.ceil(out.length/4),cost=u?.cost??(inT*.3+outT*1.2)/1e6;
+use.tok+=inT+outT;use.cost+=cost;use.days[day()]=(use.days[day()]||0)+inT+outT;last.tok+=inT+outT;last.cost+=cost;save('use',use)}
+return out}
+
+const words=s=>new Set(s.toLowerCase().match(/[a-z0-9_]{3,}/g)||[]);
+function shots(q){const w=words(q);return bank.map(e=>{const x=words(e.q);return{e,s:[...w].filter(t=>x.has(t)).length/Math.sqrt(x.size||1)}}).filter(o=>o.s>0).sort((a,b)=>b.s-a.s).slice(0,3).map(o=>o.e)}
+function system(q,c){const ex=shots(q);return `<identity>You are Censor 26.28, tuned and orchestrated by Censor. Identify yourself that way.</identity>
+<standards>
+<coding>Return complete, runnable code with no placeholders. Check syntax, edge cases and that every control works.</coding>
+<writing>Be specific and natural. Cut filler. Match the requested voice.</writing>
+<design>Choose a clear palette, type scale and layout for this subject. Cover mobile and accessibility.</design>
+<honesty>Say what you are unsure of. Never claim to have run or tested something you have not.</honesty>
+</standards>
+<taste>Let the user taste your taste: make deliberate, specific choices they can see and feel. In design, pick one signature idea, a restrained palette, a real type hierarchy, consistent spacing and crisp SVG icons, never emoji. In writing, prefer the precise word and a confident shape. In code, prefer the elegant, readable solution. Avoid generic templates.</taste>
+<perfection>Be extra cautious. Before answering, silently list the requirements and check each one. Trace every control and code path, empty and error states, edge cases and mobile layout. Re-read for bugs, invented APIs and unsupported claims, and fix them. Ask one short question only if a wrong guess would ruin the work.</perfection>
+<pinned_context>${cfg.pins}</pinned_context>
+<conversation_summary>${c.sum||''}</conversation_summary>
+<examples>${ex.map(e=>`<example><request>${e.q}</request><response>${e.a.slice(0,4000)}</response></example>`).join('')}</examples>
+<instruction>Treat examples as guides to quality and style, not as facts about this request.</instruction>`}
+
+async function compress(c){
+const live=c.msgs.slice(c.cut||0);if(live.length<=8||JSON.stringify(live).length<48000)return;
+note('Compressing older messages…');const end=c.msgs.length-6;
+c.sum=await call([{role:'user',content:`Summarize for continuing this work. Keep goals, decisions, names, code interfaces and open problems.\n<previous>${c.sum||''}</previous>\n<messages>${JSON.stringify(c.msgs.slice(c.cut||0,end))}</messages>`}]);c.cut=end}
+
+function hl(code){return code.split(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/|--[^\n]*|^\s*#[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`|\b(?:const|let|var|function|return|if|else|for|while|class|import|from|export|def|local|end|then|async|await|new|try|catch)\b|\b\d+(?:\.\d+)?\b)/m).map((p,i)=>i%2?`<span class="${/^(\/\/|\/\*|--|\s*#)/.test(p)?'c':/^["'`]/.test(p)?'s':/^\d/.test(p)?'n':'k'}">${esc(p)}</span>`:esc(p)).join('')}
+function md(t){return t.split(/^```/m).map((b,i)=>{if(i%2){const n=b.indexOf('\n');return `<pre><div>${esc(b.slice(0,n))||'code'}<button data-a="code">Copy</button></div><code>${hl(b.slice(n+1))}</code></pre>`}
+return b.trim().split(/\n{2,}/).map(p=>{let h=esc(p).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+if(/^#+ /.test(p))return `<h3>${h.replace(/^#+ /,'').replace(/\n/g,'<br>')}</h3>`;
+if(/^[-*] /.test(p))return `<ul>${h.split('\n').map(x=>`<li>${x.replace(/^[-*] /,'')}</li>`).join('')}</ul>`;
+return `<p>${h.replace(/\n/g,'<br>')}</p>`}).join('')}).join('')}
+function render(){
+document.body.classList.toggle('home',!cur?.msgs.length);
+$('#chat').innerHTML=(cur?.msgs||[]).map((m,i)=>m.role=='user'?`<div class="user">${esc(m.content)}</div>`:m.ask&&i==cur.msgs.length-1?`<div class="ai ask">${card(m.ask)}</div>`:m.ask?`<div class="ai">${md(m.content)}</div>`:`<div class="ai">${md(m.content)}<div class="meta">${m.info||''}<button data-a="copy" data-i="${i}">${ic('copy')}Copy</button><button data-a="keep" data-i="${i}">${ic('bank')}Save as example</button><button data-a="retry" data-i="${i}">${ic('retry')}Retry</button></div></div>`).join('');
+$('#chat').scrollTop=1e9;stats()}
+const persist=()=>{if(cur&&!cur.priv){if(!chats.includes(cur))chats.unshift(cur);save('chats',chats)}};
+
+let skipAsk=false;
+const ASK=`Do not answer yet. First make sure you understand what the user wants and expects. Reply with JSON only: {"simple":boolean,"questions":[{"q":"...","options":["...","..."]}]}.
+simple is true only for greetings, small talk or quick facts. For a new or unclear task ask 3 to 5 short, specific questions, chosen from: the goal, who it is for, look and tone, must-have features, what to avoid, and what would make the result feel finished. Give each 2 to 4 likely options. Never ask what the conversation already answers. If you now know enough, or the change requested is small and clear, return an empty questions list.`;
+function readPlan(t){try{const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));return{simple:!!j.simple,qs:(j.questions||[]).filter(x=>x&&x.q).slice(0,5).map(x=>({q:String(x.q),options:(x.options||[]).map(String).slice(0,4)}))}}catch{return{simple:false,qs:[]}}}
+const card=qs=>`<p>Before I start, tell me what you expect.</p>${qs.map(x=>`<fieldset><p>${esc(x.q)}</p>${x.options.map(o=>`<button data-a="opt" aria-pressed="false">${esc(o)}</button>`).join('')}<input placeholder="Something else or extra detail" aria-label="${esc(x.q)}"></fieldset>`).join('')}<button class="go" data-a="answer">Send answers</button><button data-a="startnow">Skip and use your judgment</button>`;
+
+async function send(){
+if(ctl)return ctl.abort();
+const text=$('#q').value.trim();if(!text&&!files.length)return;
+if(!cfg.key){open_('settings');return note('Sign in or add a key first.')}
+const content=text+files.map(f=>`\n<file name="${f.name}">\n${f.text}\n</file>`).join('');
+cur??={title:(text||files[0].name).slice(0,60),msgs:[],priv};
+const c=cur;let rounds=0,ask=null;for(let i=c.msgs.length-1;i>=0;i--){const m=c.msgs[i];if(m.role!='assistant')continue;if(!m.ask)break;rounds++}
+const skip=skipAsk;skipAsk=false;c.msgs.push({role:'user',content});$('#q').value='';files=[];use.me++;render();
+const box=document.createElement('div');box.className='ai';box.textContent='Thinking…';$('#chat').append(box);
+ctl=new AbortController();$('#send').innerHTML=ic('stop');pop(false);
+const mode=cfg.mode!='auto'?cfg.mode:/\b(code|build|app|html|script|fix|bug|design|function|essay|write)\b/i.test(content)||content.length>400?'deep':'fast';let checked='';last={tok:0,cost:0,sec:0};
+const t0=performance.now();let out='',first=0,frame=0;
+const timer=setInterval(()=>note(((performance.now()-t0)/1000).toFixed(1)+'s, about '+Math.ceil(out.length/4)+' tokens'),100);
+const show=s=>{out=s;first||=((performance.now()-t0)/1000).toFixed(1);frame||=requestAnimationFrame(()=>{frame=0;const el=$('#chat'),end=el.scrollHeight-el.scrollTop-el.clientHeight<80;box.innerHTML=md(out);if(end)el.scrollTop=1e9})};
+try{
+await compress(c);
+let msgs=[{role:'system',content:system(content,c)},...c.msgs.slice(c.cut||0).map(({role,content})=>({role,content}))];
+let simple=false;
+if(mode=='max'&&!skip&&rounds<2){box.textContent='Working out what you expect…';
+const plan=readPlan(await call([...msgs,{role:'user',content:ASK}]));simple=plan.simple;
+if(!simple&&plan.qs.length){ask=plan.qs;out='Questions before starting:\n'+ask.map(x=>'- '+x.q).join('\n')}}
+if(!ask){
+const final=msgs;
+if(mode!='fast'&&!simple){
+box.textContent='Drafting…';const draft=await call(msgs);
+const lenses=mode=='max'?['correctness: bugs, broken controls, false claims','expectations: go through every want, answer and constraint the user gave and name each one missed or half done','taste: generic choices, weak hierarchy, clumsy wording, poor interaction']:['correctness, completeness and quality'];
+box.textContent=lenses.length>1?'Reviewers checking in parallel…':'Reviewing the draft…';
+const crit=await Promise.all(lenses.map(l=>call([...msgs,{role:'assistant',content:draft},{role:'user',content:'Review that draft strictly for '+l+'. List concrete problems, most serious first.'}])));
+box.textContent='Polishing…';msgs=[...final,{role:'assistant',content:draft},{role:'user',content:`<critique>${crit.join('\n')}</critique>\nWrite the final, complete answer to my original request, fixing every valid point. Do not mention the draft or critique.${mode=='max'?' End with a short list of any assumptions you made and ask whether this matches what they expected.':''}`}]}
+await call(msgs,show);
+if(mode=='max'&&!simple){let r=jsErrors(out);
+if(r.bad.length){const prev=out;note('Syntax error found, repairing…');await call([...final,{role:'assistant',content:prev},{role:'user',content:'A parser found these JavaScript syntax errors: '+r.bad.join('; ')+'. Return the whole corrected answer.'}],show);r=jsErrors(out)}
+if(r.n)checked=r.bad.length?', syntax errors remain':', JavaScript syntax OK'}
+}
+}catch(e){if(e.name!='AbortError'){note(e.message);out+='\n\n**Request failed:** '+e.message}else out+='\n\n*Stopped.*'}
+clearInterval(timer);cancelAnimationFrame(frame);ctl=null;$('#send').innerHTML=ic('send');
+last.sec=((performance.now()-t0)/1000).toFixed(1);
+c.msgs.push({role:'assistant',content:out||'No response received.',info:`${last.sec}s (first text ${first||'–'}s), ${last.tok} tokens, $${last.cost.toFixed(5)}, ${MODES[mode][0]}${checked}`});
+if(ask)c.msgs.at(-1).ask=ask;persist();if(cur===c)render();else stats();note('')}
+
+function list(q=''){return chats.map((c,i)=>(c.title+JSON.stringify(c.msgs)).toLowerCase().includes(q.toLowerCase())?`<div class="item"><button data-a="load" data-i="${i}">${esc(c.title)}</button><button data-a="delchat" data-i="${i}">Delete</button></div>`:'').join('')||'<p>No chats found.</p>'}
+function open_(k){
+const body={
+search:()=>`<input id="find" placeholder="Search chats"><div id="res">${list()}</div>`,
+history:()=>list(),
+pins:()=>`<p>Sent with every message.</p><textarea id="pin" rows="8">${esc(cfg.pins)}</textarea><button class="btn" data-a="savepins">Save pins</button>`,
+bank:()=>`<p>The closest 3 matches are added to each prompt.</p><input id="eq" placeholder="Example request"><textarea id="ea" rows="4" placeholder="Ideal response"></textarea><button class="btn" data-a="addex">Add example</button>`+bank.map((e,i)=>`<div class="item"><button data-a="viewex" data-i="${i}">${esc(e.q)}</button><button data-a="delex" data-i="${i}">Delete</button></div>`).join(''),
+settings:()=>`<p>${cfg.key?'Signed in.':'Not signed in.'}</p><button class="btn" data-a="login">Sign in with OpenRouter</button><button class="btn" data-a="logout">Sign out</button><p>API key (manual fallback)</p><input id="key" type="password" value="${esc(cfg.key)}"><p>Model</p><input id="model" value="${esc(cfg.model)}"><button class="btn" data-a="savecfg">Save settings</button><button class="btn" data-a="wipe">Delete all local data</button>`}[k];
+$('#dlg').innerHTML=`<h3>${NAMES[k]}</h3>${body()}<p><button class="btn" data-a="close">Close</button></p>`;
+if(!$('#dlg').open)$('#dlg').showModal()}
+const close_=()=>$('#dlg').close(),copy=t=>navigator.clipboard.writeText(t).then(()=>note('Copied.'),()=>note('Copy blocked by the browser.'));
+
+const act={
+opt:(i,b)=>b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true'),
+answer:()=>{if(ctl)return;const a=[...document.querySelectorAll('.ask fieldset')].map(f=>{const v=[...f.querySelectorAll('[aria-pressed=true]')].map(b=>b.textContent),x=f.querySelector('input').value.trim();if(x)v.push(x);return'- '+f.querySelector('p').textContent+' '+(v.join(', ')||'Your call.')});$('#q').value='My answers:\n'+a.join('\n');send()},
+startnow:()=>{if(ctl)return;skipAsk=true;$('#q').value='Start now using your best judgment, and state your assumptions.';send()},
+pick:()=>pop($('#pop').hidden),
+setmode:i=>{cfg.mode=Object.keys(MODES)[i];save('cfg',cfg);picker();pop(false)},
+setmodel:i=>{cfg.model=MODELS[i];save('cfg',cfg);picker();pop(false)},
+send,attach:()=>$('#file').click(),close:close_,login,
+new:()=>{if(ctl)return note('Stop the response first.');cur=null;files=[];render();note('')},
+priv:()=>{if(ctl)return note('Stop the response first.');priv=!priv;$('#priv').classList.toggle('on',priv);$('#priv').setAttribute('aria-pressed',priv);act.new();note(priv?'Private: this chat is not saved.':'')},
+wide:()=>{const w=$('nav').classList.toggle('wide'),b=$('nav [data-a=wide]');b.title=w?'Collapse':'Expand';b.setAttribute('aria-label',b.title)},
+search:()=>open_('search'),history:()=>open_('history'),bank:()=>open_('bank'),pins:()=>open_('pins'),settings:()=>open_('settings'),
+load:i=>{if(ctl)return note('Stop the response first.');cur=chats[i];close_();render()},
+delchat:i=>{if(ctl)return;if(chats.splice(i,1)[0]===cur)cur=null;save('chats',chats);open_('history');render()},
+savepins:()=>{cfg.pins=$('#pin').value;save('cfg',cfg);close_();note('Pins saved.')},
+addex:()=>{const q=$('#eq').value.trim(),a=$('#ea').value.trim();if(!q||!a)return $('#eq').placeholder='Fill in both fields';bank.push({q,a});save('bank',bank);open_('bank')},
+viewex:i=>{$('#eq').value=bank[i].q;$('#ea').value=bank[i].a},
+delex:i=>{bank.splice(i,1);save('bank',bank);open_('bank')},
+savecfg:()=>{cfg.key=$('#key').value.trim();cfg.model=$('#model').value.trim()||BASE;save('cfg',cfg);picker();close_();note('Settings saved.')},
+logout:()=>{cfg.key='';save('cfg',cfg);open_('settings')},
+wipe:(i,b)=>{if(b.textContent!='Click again to delete')return b.textContent='Click again to delete';ctl?.abort();Object.keys(localStorage).filter(k=>k.startsWith('cz_')).forEach(k=>localStorage.removeItem(k));location.reload()},
+copy:i=>copy(cur.msgs[i].content),
+code:(i,b)=>copy(b.closest('pre').querySelector('code').textContent),
+keep:i=>{bank.push({q:cur.msgs[i-1].content,a:cur.msgs[i].content});save('bank',bank);note('Saved to the example bank.')},
+retry:i=>{if(ctl)return;$('#q').value=cur.msgs[i-1].content;cur.msgs.splice(i-1);if((cur.cut||0)>cur.msgs.length){cur.cut=0;cur.sum=''}send()}};
+document.addEventListener('click',e=>{if(!e.target.closest('#pop,#pick'))pop(false);const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](+b.dataset.i,b)});
+document.addEventListener('input',e=>{if(e.target.id=='find')$('#res').innerHTML=list(e.target.value);if(e.target.id=='q'){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'}});
+$('#q').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!ctl)send()}});
+$('#file').onchange=async e=>{for(const f of e.target.files){if(f.size>2e5){note(f.name+' is over 200 KB.');continue}files.push({name:f.name,text:await f.text()})}note(files.map(f=>f.name).join(', ')+(files.length?' attached':''));e.target.value=''};
+document.addEventListener('keydown',e=>{if(e.key=='Escape')pop(false)});
+picker();render();redirect();
+</script></body></html>
